@@ -1,6 +1,6 @@
 import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
-import {Texto, TituloKinetico, COL, NOMBRE, PODER_NOMBRE, ramp, pop} from './Comun';
+import {Texto, TituloKinetico, COL, pop} from './Comun';
 
 const HEROES = ['cerebro', 'musculo', 'conductora', 'hacker', 'cerrajero'];
 
@@ -66,7 +66,6 @@ const Entrada: React.FC<{t: number; h: string; estilo: number; modo: 'nombre' | 
 	else if (estilo === 1) { tx = (1 - entra) * 1400; ty = flota; }
 	else if (estilo === 2) { ty = (1 - entra) * -900 + flota; scl = 0.8 + entra * 0.2; }
 	else { scl = 0.6 + entra * 0.55; rot = (1 - entra) * 25 + giroFlota; ty = flota; }
-	const txt = modo === 'nombre' ? NOMBRE[h] : PODER_NOMBRE[h];
 	return (
 		<AbsoluteFill style={{background: '#06070b'}}>
 			<Escenario t={t + estilo * 7} col={col} />
@@ -75,17 +74,15 @@ const Entrada: React.FC<{t: number; h: string; estilo: number; modo: 'nombre' | 
 			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080}}>
 				<Img src={staticFile(`images/atraco/${h}_fal.png`)} style={{position: 'absolute', left: '50%', top: '46%', width: 680, height: 680, objectFit: 'contain', transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) rotate(${rot}deg) scale(${scl})`, filter: `drop-shadow(0 0 50px ${col})`}} />
 			</div>
-			<Texto x={960} y={960} s={54} c={modo === 'nombre' ? '#fff' : col} centro st={{opacity: ramp(t, 0.4, 0.65, 0, 1), transform: `translate(-50%, calc(-50% + ${(1 - ramp(t, 0.4, 0.65, 0, 1)) * 30}px))`}}>{txt}</Texto>
 		</AbsoluteFill>
 	);
 };
 
-/** roster corto: los 5 de la banda a la vez, una sola vez, como corte de "presentamos al equipo" */
+/** roster corto: los 5 de la banda a la vez, una sola vez, como corte de "presentamos al equipo". Sin texto, solo imagen. */
 const Roster: React.FC<{t: number}> = ({t}) => (
 	<AbsoluteFill style={{background: '#06070b'}}>
 		<Escenario t={t} col="#5ab0ff" />
-		<Texto x={960} y={210} s={44} c="#fff" centro st={{opacity: ramp(t, 0.1, 0.35, 0, 1)}}>LA BANDA</Texto>
-		<div style={{position: 'absolute', left: 960, top: 620, display: 'flex', gap: 26, transform: 'translate(-50%,-50%)'}}>
+		<div style={{position: 'absolute', left: 960, top: 540, display: 'flex', gap: 26, transform: 'translate(-50%,-50%)'}}>
 			{HEROES.map((h, i) => {
 				const a = 0.15 + i * 0.12;
 				const k = pop(t, a, 0.3);
@@ -115,15 +112,21 @@ const Entradas: React.FC<{t: number; dur: number}> = ({t, dur}) => {
 	return <Entrada t={tLocal} h={b.h!} estilo={i % 4} modo={b.modo!} />;
 };
 
-/** cold open: billboard breve, con parpadeo de luces (nunca una imagen parada) */
-const ColdOpen: React.FC<{t: number; dur: number}> = ({t}) => (
-	<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 20%, #142036, #04060c 75%)'}}>
-		{Array.from({length: 40}).map((_, i) => <div key={i} style={{position: 'absolute', left: (i * 97) % 1920, top: (i * 53) % 1080, width: 3, height: 3, borderRadius: '50%', background: '#fff', opacity: 0.1 + 0.15 * (0.5 + 0.5 * Math.sin(t * 2 + i))}} />)}
-		<div style={{position: 'absolute', left: 560, top: 340, width: 800, height: 340, background: '#0c1422', border: '14px solid #1c2740', borderRadius: 10, boxShadow: '0 0 90px rgba(80,140,255,.5)', transform: `scale(${pop(t, 0.2)}) translateY(${Math.sin(t * 2.6) * 6}px)`, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-			<div style={{fontFamily: 'Montserrat, Arial, sans-serif', fontWeight: 800, fontSize: 72, color: '#fff', textAlign: 'center', textShadow: '0 0 30px #5ab0ff'}}>SE BUSCA<br />UNA BANDA</div>
-		</div>
-	</AbsoluteFill>
-);
+/** cold open SIN letras: una rueda de caja fuerte girando en la oscuridad, focos de vigilancia barriendo, chispas de un soplete fuera de plano. Nunca texto, nunca una imagen parada. */
+const ColdOpen: React.FC<{t: number; dur: number}> = ({t}) => {
+	const giro = t * 70 + Math.sin(t * 6) * 8;
+	const barrido = (Math.sin(t * 0.8) * 0.5 + 0.5) * 1920;
+	return (
+		<AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 30%, #141414, #020202 75%)'}}>
+			<div style={{position: 'absolute', left: barrido - 260, top: 0, width: 260, height: 1080, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent)', transform: 'skewX(-18deg)'}} />
+			<div style={{position: 'absolute', left: '50%', top: '50%', width: 520, height: 520, transform: `translate(-50%,-50%) scale(${pop(t, 0.15)}) rotate(${giro}deg)`}}>
+				<div style={{position: 'absolute', inset: 0, borderRadius: '50%', border: '26px solid #2a2a2a', boxShadow: '0 0 90px rgba(255,180,60,.25), inset 0 0 40px #000'}} />
+				{Array.from({length: 8}).map((_, i) => <div key={i} style={{position: 'absolute', left: '50%', top: '50%', width: 16, height: 70, background: '#3a3a3a', transform: `translate(-50%,-260px) rotate(${i * 45}deg)`, transformOrigin: '50% 260px'}} />)}
+			</div>
+			{Array.from({length: 14}).map((_, i) => { const a = (t * 220 + i * 61) % 360; const r = 40 + (i * 23) % 60; return <div key={i} style={{position: 'absolute', left: 960 + Math.cos(a * Math.PI / 180) * r * 4, top: 540 + Math.sin(a * Math.PI / 180) * r * 2, width: 4, height: 4, borderRadius: '50%', background: '#ffb43c', opacity: 0.5 + 0.5 * Math.sin(t * 9 + i)}} />; })}
+		</AbsoluteFill>
+	);
+};
 
 /** suspense final: el dial 0/5 antes del titulo, con giro continuo */
 const Suspense: React.FC<{t: number}> = ({t}) => (
