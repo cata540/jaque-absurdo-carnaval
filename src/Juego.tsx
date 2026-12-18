@@ -55,33 +55,49 @@ const snapshot = (r: number, heroes: string[], plies: Jugada[]) => {
 
 const GRITO: Record<string, [string, string]> = {fuego: ['¡CARGA!', '#8b4de0'], rayo: ['¡IMPACTO!', '#e26a1f'], furia: ['¡EMBESTIDA!', '#e23b3b'], disparo: ['¡HACKEO!', '#1fbfae'], escudo: ['¡TRAMPA!', '#d9a62a'], bloqueo: ['¡CAE EN LA TRAMPA!', '#d9a62a'], llamado: ['¡EL GOLPE PERFECTO!', '#ffd34d']};
 
-/** HUD de 3 columnas: tarjeta de heroe a la izquierda, tablero al centro, "lo que ve Stockfish" + barra de ventaja a la derecha */
+/** HUD propio de este vídeo: ficha policial (expediente) a la izquierda + monitor de camara de seguridad a la derecha. Nada de tarjeta generica ni "pantalla LCD" reciclada de otro vídeo. */
 const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada}> = ({r, heroe, usos, ultimo}) => {
-	const [c1, c2] = COL[heroe] ?? ['#888', '#fff'];
+	const [c1] = COL[heroe] ?? ['#888', '#fff'];
 	const reciente = !!(ultimo && ultimo.suceso);
+	const reloj = `${String(10 + Math.floor(usos / 3)).padStart(2, '0')}:${String((23 + idxFrame(r)) % 60).padStart(2, '0')}`;
 	return (
 		<>
-			<Chapa x={30} y={120} w={420} h={760} col="#0d0f16" r={22} st={{border: `5px solid ${c1}`}}>
-				<Texto x={210} y={44} s={24} c={c1} centro>{etiqueta(r)}</Texto>
-				<div style={{position: 'absolute', left: 30, top: 80, width: 360, height: 320, borderRadius: 16, overflow: 'hidden', background: `radial-gradient(circle at 50% 30%, ${c1}33, transparent 70%)`}}>
-					<Img src={staticFile(IMAGEN[heroe])} style={{position: 'absolute', left: '50%', top: '50%', width: 320, height: 320, objectFit: 'contain', transform: `translate(-50%,-50%) ${reciente ? 'scale(1.1)' : 'scale(1)'}`, filter: reciente ? `drop-shadow(0 0 30px ${c1})` : undefined}} />
+			{/* ficha policial */}
+			<div style={{position: 'absolute', left: 28, top: 110, width: 420, height: 790, background: '#1c1a16', borderRadius: 6, boxShadow: '0 16px 0 rgba(0,0,0,.4)', border: '2px solid #000', backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, transparent 2px 4px)'}}>
+				<div style={{position: 'absolute', left: -16, top: 30, width: 150, height: 44, background: '#7a0e0e', transform: 'rotate(-14deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 0 rgba(0,0,0,.4)'}}>
+					<span style={{fontFamily: 'Anton, Arial Black, sans-serif', fontSize: 22, color: '#ffe', letterSpacing: 2}}>SE BUSCA</span>
 				</div>
-				<Texto x={210} y={450} s={44} c="#fff" centro>{NOMBRE[heroe]}</Texto>
-				<Texto x={210} y={500} s={20} c="#aab3c5" centro st={{whiteSpace: 'normal', width: 340, textAlign: 'center', lineHeight: 1.3}}>{INFO[r].corto ?? ''}</Texto>
-				<Texto x={210} y={600} s={22} c={c1} centro>{PODER_NOMBRE[heroe]}</Texto>
-				<Texto x={210} y={660} s={90} c="#fff" centro st={{transform: `translate(-50%,-50%) scale(${reciente ? 1.25 : 1})`}}>{usos}</Texto>
-				<Texto x={210} y={730} s={18} c="#7a8296" centro>VECES USADO</Texto>
-			</Chapa>
-			<Chapa x={1470} y={120} w={420} h={300} col="#0d0f16" r={22} st={{border: '5px solid #2a2f3f'}}>
-				<Texto x={210} y={34} s={20} c="#8fe0ff" centro>PANTALLA DE STOCKFISH</Texto>
-				<div style={{position: 'absolute', left: 65, top: 64, width: 290, height: 170, background: '#13202c'}}>
-					{Array.from({length: 64}).map((_, i) => { const f = Math.floor(i / 8), c = i % 8; return <div key={i} style={{position: 'absolute', left: c * 36.25, top: f * 21.25, width: 36.25, height: 21.25, background: (f + c) % 2 ? '#0e1822' : '#1a2b3a'}} />; })}
+				<Texto x={210} y={60} s={18} c="#786b50" centro>{etiqueta(r)}</Texto>
+				<div style={{position: 'absolute', left: 50, top: 92, width: 320, height: 300, background: '#0a0a0a', border: '10px solid #efe6d0', boxShadow: '0 8px 20px rgba(0,0,0,.5)'}}>
+					<Img src={staticFile(IMAGEN[heroe])} style={{position: 'absolute', left: '50%', top: '54%', width: 280, height: 280, objectFit: 'contain', filter: `grayscale(${reciente ? 0 : 0.55}) contrast(1.1) ${reciente ? `drop-shadow(0 0 26px ${c1})` : ''}`, transform: `translate(-50%,-50%) scale(${reciente ? 1.08 : 1})`}} />
+					<div style={{position: 'absolute', inset: 0, background: 'repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 3px, rgba(0,0,0,.12) 3px 4px)'}} />
 				</div>
-				<Texto x={210} y={254} s={18} c="#cfe9f2" centro st={{whiteSpace: 'normal', width: 370, textAlign: 'center'}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
-			</Chapa>
+				<Texto x={210} y={430} s={40} c="#efe6d0" centro>{NOMBRE[heroe]}</Texto>
+				<Texto x={210} y={478} s={19} c="#9c9178" centro st={{whiteSpace: 'normal', width: 340, textAlign: 'center', lineHeight: 1.3}}>{INFO[r].corto ?? ''}</Texto>
+				<div style={{position: 'absolute', left: 50, top: 540, width: 320, height: 2, background: '#4a4434'}} />
+				<Texto x={210} y={580} s={20} c={c1} centro>MODUS OPERANDI: {PODER_NOMBRE[heroe]}</Texto>
+				<Texto x={210} y={660} s={86} c="#efe6d0" centro st={{transform: `translate(-50%,-50%) scale(${reciente ? 1.25 : 1})`}}>{usos}</Texto>
+				<Texto x={210} y={728} s={16} c="#786b50" centro>GOLPES DADOS — EXPEDIENTE Nº{r}</Texto>
+			</div>
+			{/* monitor de camara de seguridad */}
+			<div style={{position: 'absolute', left: 1468, top: 110, width: 424, height: 310, background: '#000', borderRadius: 4, border: '10px solid #1a1c22', boxShadow: '0 14px 0 rgba(0,0,0,.4)'}}>
+				<div style={{position: 'absolute', inset: 10, overflow: 'hidden', background: '#031505'}}>
+					{Array.from({length: 7}).map((_, i) => <div key={i} style={{position: 'absolute', left: 0, top: i * 40, width: '100%', height: 1, background: '#0f3d1a'}} />)}
+					<div style={{position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', background: 'repeating-linear-gradient(180deg, rgba(90,255,140,.05) 0 2px, transparent 2px 4px)'}} />
+					<Texto x={14} y={14} s={16} c="#5aff8c">● REC</Texto>
+					<Texto x={290} y={14} s={16} c="#5aff8c">{reloj}</Texto>
+					<Texto x={14} y={252} s={15} c="#5aff8c">CAM 04 — SALA DE BÓVEDA</Texto>
+					<Texto x={212} y={140} s={20} c="#5aff8c" centro st={{opacity: 0.85}}>SIN INCIDENCIAS</Texto>
+				</div>
+			</div>
+			<div style={{position: 'absolute', left: 1468, top: 436, width: 424, height: 150, background: '#0d0f16', borderRadius: 6, border: '3px solid #2a2f3f'}}>
+				<Texto x={212} y={30} s={17} c="#8fe0ff" centro>LO QUE VE LA MÁQUINA</Texto>
+				<Texto x={212} y={85} s={22} c="#cfe9f2" centro st={{whiteSpace: 'normal', width: 380, textAlign: 'center', lineHeight: 1.3}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
+			</div>
 		</>
 	);
 };
+const idxFrame = (r: number) => r * 17;
 
 export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada[]; resultado?: string}> = ({r, t, dur, plies, resultado}) => {
 	const heroe = PERSONAJES[r][0];
@@ -116,8 +132,8 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 			)}
 			{mate && (
 				<Chapa x={660} y={420} w={600} h={240} col={resultado === 'blancas' ? '#163a1e' : '#3a1616'} r={20}>
-					<Texto x={300} y={70} s={48} c="#fff" centro>{resultado === 'blancas' ? 'VICTORIA' : 'DERROTA'}</Texto>
-					<Texto x={300} y={140} s={26} c="#cfd8e0" centro>poder usado {usos} veces</Texto>
+					<Texto x={300} y={70} s={44} c="#fff" centro>{resultado === 'blancas' ? 'GOLPE CONSEGUIDO' : 'ATRACO FALLIDO'}</Texto>
+					<Texto x={300} y={140} s={26} c="#cfd8e0" centro>modus operandi usado {usos} veces</Texto>
 				</Chapa>
 			)}
 		</AbsoluteFill>
