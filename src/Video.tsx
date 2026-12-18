@@ -36,7 +36,7 @@ export const Legion: React.FC = () => {
 	return (
 		<AbsoluteFill>
 			{visual}
-			<Audio src={staticFile('audio/ambiente.mp3')} volume={0.22} />
+			<Audio src={staticFile('audio/ambiente.mp3')} volume={0.22} loop />
 			<Sequence from={0} durationInFrames={Math.ceil(introDur * fps)}>
 				<Audio src={staticFile('audio/voz_intro.mp3')} />
 			</Sequence>
