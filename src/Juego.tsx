@@ -3,6 +3,44 @@ import {AbsoluteFill, Img, staticFile, random} from 'remotion';
 import {Chapa, Texto, PiezaLlana, Casillas, COL, NOMBRE, PODER_NOMBRE, SUCESO, suave, ramp, pop} from './Comun';
 import {INFO, PERSONAJES, IMAGEN, etiqueta, previo} from './datos';
 
+/** camara de la ronda: NUNCA fija. Cada ~3.1s salta a un encuadre distinto (general / empujon sobre la jugada / dos paneos a zonas distintas del tablero), con un empujon de entrada en cada corte; si hay un golpe de poder, la camara se tira encima de la casilla real sin esperar al ciclo. */
+type Plano = {ox: number; oy: number; s: number};
+const PLANO_GENERAL: Plano = {ox: 960, oy: 540, s: 1.0};
+const PANEO_A: Plano = {ox: 740, oy: 420, s: 1.38};
+const PANEO_B: Plano = {ox: 1180, oy: 660, s: 1.38};
+const camaraRonda = (t: number, foco: {x: number; y: number}, golpe: boolean, fracGolpe: number) => {
+	const segDur = 3.1;
+	const i = Math.floor(t / segDur);
+	const local = (t % segDur) / segDur;
+	const planos: Plano[] = [PLANO_GENERAL, {ox: foco.x, oy: foco.y, s: 1.6}, PANEO_A, PANEO_B];
+	const cur = planos[i % planos.length];
+	const k = Math.min(1, local / 0.35);
+	const ease = suave(k);
+	const sAbierto = cur.s * 0.88;
+	const s = sAbierto + (cur.s - sAbierto) * ease;
+	if (golpe) {
+		const sg = 1.9 - 0.3 * Math.min(1, fracGolpe / 0.6);
+		return {ox: foco.x, oy: foco.y, s: Math.max(s, sg)};
+	}
+	return {ox: cur.ox, oy: cur.oy, s};
+};
+
+/** bandeja de capturas: contenido NUEVO que va apareciendo a mitad de la escena segun caen piezas, nunca todo renderizado desde el fotograma 0 */
+const BandejaCapturadas: React.FC<{ps: Pieza[]}> = ({ps}) => {
+	const caidas = ps.filter((p) => p.fuera);
+	if (caidas.length === 0) return null;
+	return (
+		<div style={{position: 'absolute', left: 512, top: 998, width: 896, height: 72}}>
+			<Texto x={0} y={-22} s={15} c="#6b7280">PIEZAS FUERA DE JUEGO</Texto>
+			{caidas.map((p, i) => {
+				const fila = Math.floor(i / 24);
+				const col = i % 24;
+				return <PiezaLlana key={p.id} tipo={p.tipo} x={col * 36} y={fila * 34} s={32} blanca={p.blanca} st={{filter: 'brightness(0.75) saturate(0.5)'}} />;
+			})}
+		</div>
+	);
+};
+
 export const C = 112, BX = 512, BY = 92;
 export const xyq = (q: string, bx = BX, by = BY, c = C) => ({x: bx + (q.charCodeAt(0) - 97) * c, y: by + (8 - Number(q[1])) * c});
 const centro = (q: string) => { const p = xyq(q); return {x: p.x + C / 2, y: p.y + C / 2}; };
@@ -111,9 +149,10 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const usos = plies.slice(0, idx).filter((m) => heroes.includes(SUCESO[m.suceso] ?? '')).length;
 	const focoQ = ultimo?.a ?? ultimo?.de;
 	const foco = focoQ ? centro(focoQ) : {x: BX + C * 4, y: BY + C * 4};
-	const campo = {transformOrigin: `${foco.x}px ${foco.y}px`, scale: `${ultimo?.suceso ? 1.12 : 1.0}`};
 	const mate = idx >= plies.length && plies.length > 0;
 	const grito = ultimo?.suceso ? GRITO[ultimo.suceso] : null;
+	const cam = camaraRonda(t, foco, !!grito, frac);
+	const campo = {transformOrigin: `${cam.ox}px ${cam.oy}px`, scale: `${cam.s}`};
 	return (
 		<AbsoluteFill style={{background: '#05060a'}}>
 			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, ...campo}}>
@@ -127,6 +166,7 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 				))}
 			</div>
 			<HUD r={r} heroe={heroe} usos={usos} ultimo={ultimo} />
+			<BandejaCapturadas ps={ps} />
 			{grito && frac < 0.6 && (
 				<Texto x={960} y={980} s={64} c={grito[1]} centro st={{WebkitTextStroke: '6px #000', paintOrder: 'stroke fill', fontFamily: 'Anton, sans-serif', transform: `translate(-50%,-50%) scale(${pop(frac, 0)})`}}>{grito[0]}</Texto>
 			)}
