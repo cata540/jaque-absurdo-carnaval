@@ -92,9 +92,10 @@ const snapshot = (r: number, heroes: string[], plies: Jugada[]) => {
 };
 
 const GRITO: Record<string, [string, string]> = {fuego: ['¡CARGA!', '#8b4de0'], rayo: ['¡IMPACTO!', '#e26a1f'], furia: ['¡EMBESTIDA!', '#e23b3b'], disparo: ['¡HACKEO!', '#1fbfae'], escudo: ['¡TRAMPA!', '#d9a62a'], bloqueo: ['¡CAE EN LA TRAMPA!', '#d9a62a'], llamado: ['¡EL GOLPE PERFECTO!', '#ffd34d']};
+const PIEZA_NOMBRE: Record<string, string> = {p: 'PEÓN', n: 'CABALLO', b: 'ALFIL', r: 'TORRE', q: 'DAMA', k: 'REY'};
 
 /** HUD propio de este vídeo: ficha policial (expediente) a la izquierda + monitor de camara de seguridad a la derecha. Nada de tarjeta generica ni "pantalla LCD" reciclada de otro vídeo. */
-const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada}> = ({r, heroe, usos, ultimo}) => {
+const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada; sospecha: number}> = ({r, heroe, usos, ultimo, sospecha}) => {
 	const [c1] = COL[heroe] ?? ['#888', '#fff'];
 	const reciente = !!(ultimo && ultimo.suceso);
 	const reloj = `${String(10 + Math.floor(usos / 3)).padStart(2, '0')}:${String((23 + idxFrame(r)) % 60).padStart(2, '0')}`;
@@ -128,9 +129,13 @@ const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada}> =
 					<Texto x={212} y={140} s={20} c="#5aff8c" centro st={{opacity: 0.85}}>SIN INCIDENCIAS</Texto>
 				</div>
 			</div>
-			<div style={{position: 'absolute', left: 1468, top: 436, width: 424, height: 150, background: '#0d0f16', borderRadius: 6, border: '3px solid #2a2f3f'}}>
-				<Texto x={212} y={30} s={17} c="#8fe0ff" centro>LO QUE VE LA MÁQUINA</Texto>
-				<Texto x={212} y={85} s={22} c="#cfe9f2" centro st={{whiteSpace: 'normal', width: 380, textAlign: 'center', lineHeight: 1.3}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
+			<div style={{position: 'absolute', left: 1468, top: 436, width: 424, height: 190, background: '#0d0f16', borderRadius: 6, border: '3px solid #2a2f3f'}}>
+				<Texto x={212} y={28} s={17} c="#8fe0ff" centro>LO QUE VE LA MÁQUINA</Texto>
+				<Texto x={212} y={66} s={20} c="#cfe9f2" centro st={{whiteSpace: 'normal', width: 380, textAlign: 'center', lineHeight: 1.25}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
+				<div style={{position: 'absolute', left: 32, top: 128, width: 360, height: 16, background: '#1a1f2a', borderRadius: 8, overflow: 'hidden'}}>
+					<div style={{position: 'absolute', left: 0, top: 0, height: '100%', width: `${sospecha}%`, background: 'linear-gradient(90deg,#ffb43c,#ff4d4d)'}} />
+				</div>
+				<Texto x={212} y={160} s={15} c="#ffb43c" centro>SOSPECHA DE LA MÁQUINA: {Math.round(sospecha)}%</Texto>
 			</div>
 		</>
 	);
@@ -145,6 +150,7 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const idx = Math.min(plies.length, Math.floor(t / step));
 	const frac = Math.min(1, (t % step) / step);
 	const ps = snaps[Math.min(idx, snaps.length - 1)];
+	const antes = snaps[Math.max(0, idx - 1)];
 	const ultimo = idx > 0 ? plies[idx - 1] : undefined;
 	const usos = plies.slice(0, idx).filter((m) => heroes.includes(SUCESO[m.suceso] ?? '')).length;
 	const focoQ = ultimo?.a ?? ultimo?.de;
@@ -153,11 +159,30 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const grito = ultimo?.suceso ? GRITO[ultimo.suceso] : null;
 	const cam = camaraRonda(t, foco, !!grito, frac);
 	const campo = {transformOrigin: `${cam.ox}px ${cam.oy}px`, scale: `${cam.s}`};
+	/** leyenda de CADA jugada (no solo las de poder): antes solo se narraban los golpes especiales y el resto del tiempo no pasaba nada en pantalla */
+	const reciénFuera = ultimo ? ps.filter((p) => p.fuera && !antes.find((q) => q.id === p.id && q.fuera)) : [];
+	const moverPieza = ultimo?.a ? ps.find((p) => p.q === ultimo.a && !p.fuera) : undefined;
+	const leyenda = !grito && ultimo && moverPieza
+		? (reciénFuera.length > 0
+			? `${PIEZA_NOMBRE[moverPieza.tipo] ?? ''} COME ${PIEZA_NOMBRE[reciénFuera[0].tipo] ?? ''}`
+			: `${PIEZA_NOMBRE[moverPieza.tipo] ?? ''} A ${(ultimo.a ?? '').toUpperCase()}`)
+		: null;
+	const sospecha = Math.min(96, 6 + idx * 1.1 + usos * 6);
 	return (
 		<AbsoluteFill style={{background: '#05060a'}}>
 			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, ...campo}}>
 				<Casillas x={BX} y={BY} c={C} />
 				{focoQ && <div style={{position: 'absolute', left: xyq(focoQ).x + 4, top: xyq(focoQ).y + 4, width: C - 8, height: C - 8, border: '6px solid #ffd34d', borderRadius: 10, boxSizing: 'border-box'}} />}
+				{ultimo?.de && ultimo?.a && frac < 0.75 && (
+					<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0}}>
+						<defs>
+							<marker id={`punta${r}`} markerWidth={10} markerHeight={8} refX={8} refY={4} orient="auto">
+								<polygon points="0 0, 10 4, 0 8" fill={grito ? grito[1] : '#ffd34d'} />
+							</marker>
+						</defs>
+						<line x1={centro(ultimo.de).x} y1={centro(ultimo.de).y} x2={centro(ultimo.a).x} y2={centro(ultimo.a).y} stroke={grito ? grito[1] : '#ffd34d'} strokeWidth={8} strokeLinecap="round" opacity={0.85} markerEnd={`url(#punta${r})`} />
+					</svg>
+				)}
 				{ps.filter((p) => !p.fuera).map((p) => (
 					<React.Fragment key={p.id}>
 						{p.heroe && <div style={{position: 'absolute', left: p.x + C * 0.12, top: p.y + C * 0.68, width: C * 0.76, height: C * 0.22, borderRadius: '50%', background: COL[p.heroe][0], opacity: 0.55, filter: 'blur(3px)'}} />}
@@ -165,10 +190,13 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 					</React.Fragment>
 				))}
 			</div>
-			<HUD r={r} heroe={heroe} usos={usos} ultimo={ultimo} />
+			<HUD r={r} heroe={heroe} usos={usos} ultimo={ultimo} sospecha={sospecha} />
 			<BandejaCapturadas ps={ps} />
 			{grito && frac < 0.6 && (
 				<Texto x={960} y={980} s={64} c={grito[1]} centro st={{WebkitTextStroke: '6px #000', paintOrder: 'stroke fill', fontFamily: 'Anton, sans-serif', transform: `translate(-50%,-50%) scale(${pop(frac, 0)})`}}>{grito[0]}</Texto>
+			)}
+			{leyenda && frac < 0.8 && (
+				<Texto x={960} y={980} s={46} c="#ffe8b0" centro st={{WebkitTextStroke: '5px #000', paintOrder: 'stroke fill', fontFamily: 'Anton, sans-serif', transform: `translate(-50%,-50%) scale(${pop(frac, 0)})`}}>{leyenda}</Texto>
 			)}
 			{mate && (
 				<Chapa x={660} y={420} w={600} h={240} col={resultado === 'blancas' ? '#163a1e' : '#3a1616'} r={20}>
