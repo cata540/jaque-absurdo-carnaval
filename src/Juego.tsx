@@ -151,6 +151,48 @@ const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada; so
 };
 const idxFrame = (r: number) => r * 17;
 
+/** 19-dic (v4): el tablero en si era plano 2D con piezas en texto Unicode, sin barra de evaluacion,
+ * sin efectos de poder y sin profundidad -- 90% del vídeo (la partida) era literalmente eso solo,
+ * exactamente lo que ya diagnostico el usuario con los vikingos (17-dic): tablero plano, cámara
+ * cenital, nada ocurre encima del tablero. Aqui: tablero inclinado en 3D, barra de evaluacion real
+ * que cambia con cada captura, y una explosion de particulas real en cada golpe de poder. */
+const VALOR: Record<string, number> = {p: 1, n: 3, b: 3, r: 5, q: 9, k: 0};
+const valorMaterial = (ps: Pieza[]) => {
+	let w = 0, b = 0;
+	for (const p of ps) { if (p.fuera) continue; const v = VALOR[p.tipo] ?? 0; if (p.blanca) w += v; else b += v; }
+	return w - b;
+};
+const EvalBar: React.FC<{x: number; y: number; h: number; diff: number}> = ({x, y, h, diff}) => {
+	const clip = Math.max(-12, Math.min(12, diff));
+	const pctHeroes = 50 + clip * (50 / 12);
+	return (
+		<div style={{position: 'absolute', left: x, top: y, width: 30, height: h, borderRadius: 8, overflow: 'hidden', border: '3px solid #000', boxShadow: '0 14px 26px rgba(0,0,0,.55)'}}>
+			<div style={{position: 'absolute', left: 0, top: 0, width: '100%', height: `${100 - pctHeroes}%`, background: '#11141c', transition: 'height .2s'}} />
+			<div style={{position: 'absolute', left: 0, bottom: 0, width: '100%', height: `${pctHeroes}%`, background: '#f0e0b8', transition: 'height .2s'}} />
+			<Texto x={15} y={h / 2} s={20} c={diff >= 0 ? '#1a1a1a' : '#f0e0b8'} centro st={{top: diff >= 0 ? h * (1 - pctHeroes / 100) + 26 : h * (1 - pctHeroes / 100) - 26}}>{diff === 0 ? '=' : (diff > 0 ? '+' : '') + diff}</Texto>
+		</div>
+	);
+};
+/** explosion de particulas real (no un simple brillo) sobre la casilla del golpe de poder */
+const Particulas: React.FC<{cx: number; cy: number; frac: number; col: string}> = ({cx, cy, frac, col}) => {
+	const n = 18;
+	const k = Math.min(1, frac / 0.55);
+	const radio = 14 + k * 150;
+	const op = Math.max(0, 1 - k * 1.25);
+	return (
+		<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
+			<circle cx={cx} cy={cy} r={24 + k * 70} fill="none" stroke={col} strokeWidth={7} opacity={op * 0.85} />
+			{Array.from({length: n}).map((_, i) => {
+				const ang = (i / n) * Math.PI * 2 + k * 0.6;
+				const x = cx + Math.cos(ang) * radio;
+				const y = cy + Math.sin(ang) * radio;
+				const r = 4 + 8 * (1 - k);
+				return <circle key={i} cx={x} cy={y} r={r} fill={col} opacity={op} />;
+			})}
+		</svg>
+	);
+};
+
 export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada[]; resultado?: string}> = ({r, t, dur, plies, resultado}) => {
 	const heroe = PERSONAJES[r][0];
 	const heroes = PERSONAJES[r];
@@ -167,7 +209,6 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const mate = idx >= plies.length && plies.length > 0;
 	const grito = ultimo?.suceso ? GRITO[ultimo.suceso] : null;
 	const cam = camaraRonda(t, foco, !!grito, frac);
-	const campo = {transformOrigin: `${cam.ox}px ${cam.oy}px`, scale: `${cam.s}`};
 	/** leyenda de CADA jugada (no solo las de poder): antes solo se narraban los golpes especiales y el resto del tiempo no pasaba nada en pantalla */
 	const reciénFuera = ultimo ? ps.filter((p) => p.fuera && !antes.find((q) => q.id === p.id && q.fuera)) : [];
 	const moverPieza = ultimo?.a ? ps.find((p) => p.q === ultimo.a && !p.fuera) : undefined;
@@ -177,28 +218,33 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 			: `${PIEZA_NOMBRE[moverPieza.tipo] ?? ''} A ${(ultimo.a ?? '').toUpperCase()}`)
 		: null;
 	const sospecha = Math.min(96, 6 + idx * 1.1 + usos * 6);
+	const diffMaterial = valorMaterial(ps);
 	return (
 		<AbsoluteFill style={{background: '#05060a'}}>
-			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, ...campo}}>
-				<Casillas x={BX} y={BY} c={C} />
-				{focoQ && <div style={{position: 'absolute', left: xyq(focoQ).x + 4, top: xyq(focoQ).y + 4, width: C - 8, height: C - 8, border: '6px solid #ffd34d', borderRadius: 10, boxSizing: 'border-box'}} />}
-				{ultimo?.de && ultimo?.a && frac < 0.75 && (
-					<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0}}>
-						<defs>
-							<marker id={`punta${r}`} markerWidth={10} markerHeight={8} refX={8} refY={4} orient="auto">
-								<polygon points="0 0, 10 4, 0 8" fill={grito ? grito[1] : '#ffd34d'} />
-							</marker>
-						</defs>
-						<line x1={centro(ultimo.de).x} y1={centro(ultimo.de).y} x2={centro(ultimo.a).x} y2={centro(ultimo.a).y} stroke={grito ? grito[1] : '#ffd34d'} strokeWidth={8} strokeLinecap="round" opacity={0.85} markerEnd={`url(#punta${r})`} />
-					</svg>
-				)}
-				{ps.filter((p) => !p.fuera).map((p) => (
-					<React.Fragment key={p.id}>
-						{p.heroe && <div style={{position: 'absolute', left: p.x + C * 0.12, top: p.y + C * 0.68, width: C * 0.76, height: C * 0.22, borderRadius: '50%', background: COL[p.heroe][0], opacity: 0.55, filter: 'blur(3px)'}} />}
-						<PiezaLlana tipo={p.tipo} x={p.x} y={p.y} s={C} blanca={p.blanca} />
-					</React.Fragment>
-				))}
+			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, perspective: 2000}}>
+				<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: `${cam.ox}px ${cam.oy}px`, transform: `scale(${cam.s}) rotateX(11deg)`}}>
+					<Casillas x={BX} y={BY} c={C} />
+					{focoQ && <div style={{position: 'absolute', left: xyq(focoQ).x + 4, top: xyq(focoQ).y + 4, width: C - 8, height: C - 8, border: '6px solid #ffd34d', borderRadius: 10, boxSizing: 'border-box'}} />}
+					{ultimo?.de && ultimo?.a && frac < 0.75 && (
+						<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0}}>
+							<defs>
+								<marker id={`punta${r}`} markerWidth={10} markerHeight={8} refX={8} refY={4} orient="auto">
+									<polygon points="0 0, 10 4, 0 8" fill={grito ? grito[1] : '#ffd34d'} />
+								</marker>
+							</defs>
+							<line x1={centro(ultimo.de).x} y1={centro(ultimo.de).y} x2={centro(ultimo.a).x} y2={centro(ultimo.a).y} stroke={grito ? grito[1] : '#ffd34d'} strokeWidth={8} strokeLinecap="round" opacity={0.85} markerEnd={`url(#punta${r})`} />
+						</svg>
+					)}
+					{ps.filter((p) => !p.fuera).map((p) => (
+						<React.Fragment key={p.id}>
+							{p.heroe && <div style={{position: 'absolute', left: p.x + C * 0.12, top: p.y + C * 0.68, width: C * 0.76, height: C * 0.22, borderRadius: '50%', background: COL[p.heroe][0], opacity: 0.55, filter: 'blur(3px)'}} />}
+							<PiezaLlana tipo={p.tipo} x={p.x} y={p.y} s={C} blanca={p.blanca} />
+						</React.Fragment>
+					))}
+					{grito && frac < 0.6 && <Particulas cx={foco.x} cy={foco.y} frac={frac} col={grito[1]} />}
+				</div>
 			</div>
+			<EvalBar x={BX + C * 8 + 46} y={BY} h={C * 8} diff={diffMaterial} />
 			<HUD r={r} heroe={heroe} usos={usos} ultimo={ultimo} sospecha={sospecha} />
 			<BandejaCapturadas ps={ps} />
 			{grito && frac < 0.6 && (
