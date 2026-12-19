@@ -2,8 +2,14 @@ import React from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig, Audio, Sequence, staticFile} from 'remotion';
 import {Intro} from './Intro';
 import {Partida} from './Juego';
+import {Briefing} from './Briefing';
 import {ORDEN} from './datos';
 import data from './data.json';
+
+/** 19-dic: antes cada ronda entraba directa al tablero -- 16 min seguidos sin un solo corte a otra
+ * cosa. Los primeros BRIEF segundos de cada ronda son la ficha a pantalla completa (Briefing.tsx);
+ * el resto de la ronda sigue siendo la partida, con su mismo "dur" de siempre (el audio no cambia). */
+const BRIEF = 5.2;
 
 export const Legion: React.FC = () => {
 	const frame = useCurrentFrame();
@@ -27,7 +33,10 @@ export const Legion: React.FC = () => {
 		for (const r of ORDEN) {
 			const ronda = d.rondas[r];
 			if (t < offsets[r] + ronda.dur) {
-				visual = <Partida r={r} t={t - offsets[r]} dur={ronda.dur} plies={ronda.jugadas} resultado={ronda.resultado} />;
+				const lt = t - offsets[r];
+				visual = lt < BRIEF
+					? <Briefing r={r} t={lt} dur={BRIEF} />
+					: <Partida r={r} t={lt - BRIEF} dur={ronda.dur - BRIEF} plies={ronda.jugadas} resultado={ronda.resultado} />;
 				break;
 			}
 		}

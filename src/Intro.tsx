@@ -7,7 +7,7 @@ const HEROES = ['cerebro', 'musculo', 'conductora', 'hacker', 'cerrajero'];
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 
 /** escenario de focos tipo presentacion de jugador (estilo NBA/ESPN): nunca negro vacio, focos y niebla en movimiento continuo, charco de luz en el suelo bajo el heroe */
-const Escenario: React.FC<{t: number; col: string}> = ({t, col}) => {
+export const Escenario: React.FC<{t: number; col: string}> = ({t, col}) => {
 	const focos = [0, 1, 2, 3].map((i) => ({
 		ang: -35 + i * 24 + Math.sin(t * 0.4 + i) * 6,
 		op: 0.16 + 0.07 * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 2)),
@@ -29,7 +29,7 @@ const Escenario: React.FC<{t: number; col: string}> = ({t, col}) => {
 };
 
 /** silueta/motivo distinto por heroe detras del personaje: hace que cada entrada sea un sitio distinto, no el mismo foco recoloreado */
-const Motivo: React.FC<{h: string; col: string}> = ({h, col}) => {
+export const Motivo: React.FC<{h: string; col: string}> = ({h, col}) => {
 	if (h === 'conductora') return (
 		<div style={{position: 'absolute', left: '50%', bottom: 30, width: 640, height: 230, transform: 'translateX(-50%)', opacity: 0.3}}>
 			<div style={{position: 'absolute', left: 60, bottom: 50, width: 520, height: 150, borderRadius: '30px 30px 12px 12px', background: col}} />
