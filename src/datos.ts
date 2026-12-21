@@ -1,5 +1,5 @@
 export const ORDEN = [1, 2, 3, 4, 5, 6];
-export type Info = {nombre: string; poder: string; corto: string; imagen: string; marcador: [number, number]};
+export type Info = {nombre: string; poder: string; imagen: string; marcador: [number, number]};
 export const INFO: Record<number, Info> = {
 	1: {nombre: 'EL PAYASO', poder: 'Dispara su cañón en línea recta a cualquier distancia; revienta el blanco y las casillas pegadas a él', imagen: 'images/carnaval/payaso_fal.png', marcador: [0, 1]},
 	2: {nombre: 'LA MUJER DEL ESPEJO', poder: 'Al comer, un cristal sale volando en diagonal y revienta lo primero que encuentre', imagen: 'images/carnaval/barbuda_fal.png', marcador: [0, 2]},

@@ -117,21 +117,25 @@ const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada; so
 	const girFicha = parPos ? -6 : 5;
 	const girCam = parPos ? 4 : -5;
 	const acerca = reciente ? 18 : 0;
-	const bombillas = Array.from({length: 7}).map((_, i) => i);
+	/** 21-dic: la cuerda diagonal cruzaba TODO el fotograma, de esquina a esquina, por encima del tablero
+	 * en cada plano de cada ronda -- exactamente la "linea" identica y repetida que el usuario rechazo.
+	 * Ahora cada tarjeta lleva su propio cordon de bombillas corto, pegado a su propio borde, que nunca
+	 * cruza el tablero ni conecta una tarjeta con la otra. */
+	const Bombillas: React.FC<{x: number; y: number; w: number; abajo?: boolean}> = ({x, y, w, abajo}) => (
+		<svg width={w + 40} height={40} style={{position: 'absolute', left: x - 20, top: abajo ? y - 6 : y - 30, pointerEvents: 'none'}}>
+			{Array.from({length: 5}).map((_, i) => {
+				const k = i / 4;
+				const cx = 20 + k * w;
+				const cy = 18 + Math.sin(k * Math.PI) * 10;
+				const on = Math.sin(reloj.length + i * 1.7) > -0.4;
+				return <circle key={i} cx={cx} cy={cy} r={6} fill={on ? '#ffd34d' : '#3a2a10'} opacity={on ? 1 : 0.5} />;
+			})}
+		</svg>
+	);
 	return (
 		<>
-			{/* cordon de bombillas de feria entre las dos tarjetas, en vez de la cuerda roja policial */}
-			<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
-				<line x1={esqFicha.x + 165} y1={esqFicha.y + 150} x2={esqCam.x + 165} y2={esqCam.y + 130} stroke="#5a3a1a" strokeWidth={4} opacity={0.6} />
-				{bombillas.map((i) => {
-					const k = i / (bombillas.length - 1);
-					const x = esqFicha.x + 165 + (esqCam.x - esqFicha.x) * k;
-					const y = esqFicha.y + 150 + (esqCam.y - esqFicha.y - 20) * k + Math.sin(k * Math.PI) * 18;
-					const on = Math.sin(reloj.length + i * 1.7) > -0.4;
-					return <circle key={i} cx={x} cy={y} r={7} fill={on ? '#ffd34d' : '#3a2a10'} opacity={on ? 1 : 0.5} />;
-				})}
-			</svg>
 			{/* cartel de feria: foto del numero, clavado con chincheta, no una ficha policial */}
+			<Bombillas x={esqFicha.x} y={esqFicha.y} w={330} />
 			<div style={{position: 'absolute', left: esqFicha.x - acerca, top: esqFicha.y, width: 330, height: 300, background: '#fbf1d8', borderRadius: 10, boxShadow: '0 14px 26px rgba(0,0,0,.55)', border: `4px solid ${c1}`, transform: `rotate(${girFicha}deg)`, padding: 14, boxSizing: 'border-box'}}>
 				<div style={{position: 'absolute', left: '50%', top: -14, width: 22, height: 22, borderRadius: '50%', background: '#2a2416', transform: 'translateX(-50%)', boxShadow: '0 3px 4px rgba(0,0,0,.5)'}} />
 				<div style={{position: 'absolute', left: -14, top: 16, width: 128, height: 34, background: c1, transform: 'rotate(-10deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3}}>
@@ -233,8 +237,11 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const diffMaterial = valorMaterial(ps);
 	return (
 		<AbsoluteFill style={{background: '#05060a'}}>
-			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, perspective: 2000}}>
-				<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: `${cam.ox}px ${cam.oy}px`, transform: `scale(${cam.s}) rotateX(11deg)`}}>
+			{/* 21-dic: 11deg de inclinacion con perspective 2000 se veia PLANO del todo en los fotogramas de
+			 * comprobacion -- el usuario lo rechazo con razon. Ahora la perspectiva es mucho mas corta y el
+			 * angulo mucho mayor, para que la mesa se note de verdad como una mesa real vista de lado. */}
+			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, perspective: 900}}>
+				<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: `${cam.ox}px ${cam.oy}px`, transform: `scale(${cam.s}) rotateX(34deg)`}}>
 					<Casillas x={BX} y={BY} c={C} />
 					{focoQ && <div style={{position: 'absolute', left: xyq(focoQ).x + 4, top: xyq(focoQ).y + 4, width: C - 8, height: C - 8, border: '6px solid #ffd34d', borderRadius: 10, boxSizing: 'border-box'}} />}
 					{ultimo?.de && ultimo?.a && frac < 0.75 && (
