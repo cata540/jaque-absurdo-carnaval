@@ -55,8 +55,8 @@ type Pieza = {id: string; tipo: string; blanca: boolean; q: string; x: number; y
 
 /** casillas donde empieza cada heroe, calcadas de motor.py:posicion() */
 const INICIO_HEROE: Record<number, Record<string, string>> = {
-	1: {c1: 'cerebro'}, 2: {b1: 'musculo'}, 3: {a1: 'conductora'}, 4: {f1: 'hacker'}, 5: {g1: 'cerrajero'},
-	6: {a1: 'conductora', b1: 'musculo', c1: 'cerebro', f1: 'hacker', g1: 'cerrajero'},
+	1: {a2: 'payaso'}, 2: {c1: 'barbuda'}, 3: {a1: 'forzudo'}, 4: {b1: 'adivina'}, 5: {d1: 'tiovivo'},
+	6: {a2: 'payaso', c1: 'barbuda', a1: 'forzudo', b1: 'adivina', d1: 'tiovivo'},
 };
 
 const inicial = (r: number): Pieza[] => {
@@ -96,7 +96,7 @@ const snapshot = (r: number, heroes: string[], plies: Jugada[]) => {
 	return (ESTADO[r] = out);
 };
 
-const GRITO: Record<string, [string, string]> = {fuego: ['¡CARGA!', '#8b4de0'], rayo: ['¡IMPACTO!', '#e26a1f'], furia: ['¡EMBESTIDA!', '#e23b3b'], disparo: ['¡HACKEO!', '#1fbfae'], escudo: ['¡TRAMPA!', '#d9a62a'], bloqueo: ['¡CAE EN LA TRAMPA!', '#d9a62a'], llamado: ['¡EL GOLPE PERFECTO!', '#ffd34d']};
+const GRITO: Record<string, [string, string]> = {confeti: ['¡CONFETI!', '#2fbf4a'], cristal: ['¡CRISTAL ROTO!', '#9a5ad1'], mazo: ['¡MAZAZO!', '#c9661f'], vision: ['¡CAYÓ EN LA NIEBLA!', '#2fa6a0'], musica: ['¡SUENA LA MÚSICA!', '#d13d8f'], llamado: ['¡LA FUNCIÓN!', '#ffd34d']};
 const PIEZA_NOMBRE: Record<string, string> = {p: 'PEÓN', n: 'CABALLO', b: 'ALFIL', r: 'TORRE', q: 'DAMA', k: 'REY'};
 
 /** HUD propio de este vídeo (v2, 19-dic): "corcho de investigacion" -- nada de dos columnas fijas
@@ -117,33 +117,45 @@ const HUD: React.FC<{r: number; heroe: string; usos: number; ultimo?: Jugada; so
 	const girFicha = parPos ? -6 : 5;
 	const girCam = parPos ? 4 : -5;
 	const acerca = reciente ? 18 : 0;
+	const bombillas = Array.from({length: 7}).map((_, i) => i);
 	return (
 		<>
+			{/* cordon de bombillas de feria entre las dos tarjetas, en vez de la cuerda roja policial */}
 			<svg width={1920} height={1080} style={{position: 'absolute', left: 0, top: 0, pointerEvents: 'none'}}>
-				<line x1={esqFicha.x + 165} y1={esqFicha.y + 140} x2={esqCam.x + 165} y2={esqCam.y + 110} stroke="#a21c1c" strokeWidth={3} opacity={0.55} />
+				<line x1={esqFicha.x + 165} y1={esqFicha.y + 150} x2={esqCam.x + 165} y2={esqCam.y + 130} stroke="#5a3a1a" strokeWidth={4} opacity={0.6} />
+				{bombillas.map((i) => {
+					const k = i / (bombillas.length - 1);
+					const x = esqFicha.x + 165 + (esqCam.x - esqFicha.x) * k;
+					const y = esqFicha.y + 150 + (esqCam.y - esqFicha.y - 20) * k + Math.sin(k * Math.PI) * 18;
+					const on = Math.sin(reloj.length + i * 1.7) > -0.4;
+					return <circle key={i} cx={x} cy={y} r={7} fill={on ? '#ffd34d' : '#3a2a10'} opacity={on ? 1 : 0.5} />;
+				})}
 			</svg>
-			{/* ficha policial: foto clavada, no columna */}
-			<div style={{position: 'absolute', left: esqFicha.x - acerca, top: esqFicha.y, width: 330, height: 300, background: '#efe6d0', borderRadius: 4, boxShadow: '0 14px 26px rgba(0,0,0,.55)', border: '1px solid #cfc3a0', transform: `rotate(${girFicha}deg)`, padding: 14, boxSizing: 'border-box'}}>
-				<div style={{position: 'absolute', left: '50%', top: -14, width: 22, height: 22, borderRadius: '50%', background: '#7a0e0e', transform: 'translateX(-50%)', boxShadow: '0 3px 4px rgba(0,0,0,.5)'}} />
-				<div style={{position: 'absolute', left: -10, top: 18, width: 110, height: 32, background: '#7a0e0e', transform: 'rotate(-12deg)', display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
-					<span style={{fontFamily: 'Anton, Arial Black, sans-serif', fontSize: 15, color: '#ffe', letterSpacing: 1}}>SE BUSCA</span>
+			{/* cartel de feria: foto del numero, clavado con chincheta, no una ficha policial */}
+			<div style={{position: 'absolute', left: esqFicha.x - acerca, top: esqFicha.y, width: 330, height: 300, background: '#fbf1d8', borderRadius: 10, boxShadow: '0 14px 26px rgba(0,0,0,.55)', border: `4px solid ${c1}`, transform: `rotate(${girFicha}deg)`, padding: 14, boxSizing: 'border-box'}}>
+				<div style={{position: 'absolute', left: '50%', top: -14, width: 22, height: 22, borderRadius: '50%', background: '#2a2416', transform: 'translateX(-50%)', boxShadow: '0 3px 4px rgba(0,0,0,.5)'}} />
+				<div style={{position: 'absolute', left: -14, top: 16, width: 128, height: 34, background: c1, transform: 'rotate(-10deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3}}>
+					<span style={{fontFamily: 'Georgia, serif', fontWeight: 700, fontSize: 15, color: '#1a1a1a', letterSpacing: 1}}>EN ESCENA</span>
 				</div>
-				<div style={{position: 'absolute', left: 14, top: 56, width: 302, height: 150, background: '#0a0a0a', border: '6px solid #0a0a0a', overflow: 'hidden'}}>
-					<Img src={staticFile(IMAGEN[heroe])} style={{position: 'absolute', left: '50%', top: '50%', width: 150, height: 150, objectFit: 'contain', filter: `grayscale(${reciente ? 0 : 0.6}) contrast(1.1) ${reciente ? `drop-shadow(0 0 20px ${c1})` : ''}`, transform: `translate(-50%,-50%) scale(${reciente ? 1.1 : 1})`}} />
+				<div style={{position: 'absolute', left: 14, top: 56, width: 302, height: 150, background: '#1a1420', border: `3px dashed ${c1}88`, overflow: 'hidden', borderRadius: 4}}>
+					<Img src={staticFile(IMAGEN[heroe])} style={{position: 'absolute', left: '50%', top: '50%', width: 156, height: 156, objectFit: 'contain', filter: reciente ? `drop-shadow(0 0 20px ${c1})` : 'none', transform: `translate(-50%,-50%) scale(${reciente ? 1.1 : 1})`}} />
 				</div>
-				<Texto x={165} y={234} s={24} c="#2a2416" centro>{NOMBRE[heroe]}</Texto>
+				<Texto x={165} y={234} s={24} c="#2a2416" centro st={{fontFamily: 'Georgia, serif'}}>{NOMBRE[heroe]}</Texto>
 				<Texto x={165} y={262} s={14} c={c1} centro>{PODER_NOMBRE[heroe]} · {usos}x</Texto>
 			</div>
-			{/* monitor de camara: tambien clavado, no panel fijo */}
-			<div style={{position: 'absolute', left: esqCam.x + acerca, top: esqCam.y, width: 330, height: 260, background: '#000', borderRadius: 4, border: '8px solid #1a1c22', boxShadow: '0 14px 26px rgba(0,0,0,.55)', transform: `rotate(${girCam}deg)`}}>
-				<div style={{position: 'absolute', inset: 8, overflow: 'hidden', background: '#031505'}}>
-					<div style={{position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', background: 'repeating-linear-gradient(180deg, rgba(90,255,140,.05) 0 2px, transparent 2px 4px)'}} />
-					<Texto x={12} y={12} s={14} c="#5aff8c">● REC {reloj}</Texto>
-					<Texto x={155} y={100} s={16} c="#5aff8c" centro st={{opacity: 0.85, whiteSpace: 'normal', width: 280, lineHeight: 1.2}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
-					<div style={{position: 'absolute', left: 16, top: 190, width: 280, height: 12, background: '#1a1f2a', borderRadius: 6, overflow: 'hidden'}}>
-						<div style={{position: 'absolute', left: 0, top: 0, height: '100%', width: `${sospecha}%`, background: 'linear-gradient(90deg,#ffb43c,#ff4d4d)'}} />
+			{/* taquilla de feria: ventanilla de madera con luces ambar, en vez del monitor CCTV verde */}
+			<div style={{position: 'absolute', left: esqCam.x + acerca, top: esqCam.y, width: 330, height: 260, background: '#2a1c14', borderRadius: 8, border: '8px solid #4a3220', boxShadow: '0 14px 26px rgba(0,0,0,.55)', transform: `rotate(${girCam}deg)`}}>
+				{Array.from({length: 10}).map((_, i) => {
+					const on = Math.sin(reloj.length + i * 2.3) > -0.5;
+					return <div key={i} style={{position: 'absolute', left: 10 + (i % 5) * 62, top: i < 5 ? -6 : 254, width: 10, height: 10, borderRadius: '50%', background: on ? '#ffcf5c' : '#5a4428', boxShadow: on ? '0 0 8px #ffcf5c' : 'none'}} />;
+				})}
+				<div style={{position: 'absolute', inset: 8, overflow: 'hidden', background: '#140d08', borderRadius: 4}}>
+					<Texto x={12} y={12} s={14} c="#ffcf5c">● TAQUILLA {reloj}</Texto>
+					<Texto x={155} y={100} s={16} c="#ffcf5c" centro st={{opacity: 0.9, whiteSpace: 'normal', width: 280, lineHeight: 1.2, fontFamily: 'Georgia, serif'}}>{reciente ? 'CREE QUE AHÍ NO PASA NADA' : 'VE PIEZAS NORMALES'}</Texto>
+					<div style={{position: 'absolute', left: 16, top: 190, width: 280, height: 12, background: '#3a2a1a', borderRadius: 6, overflow: 'hidden'}}>
+						<div style={{position: 'absolute', left: 0, top: 0, height: '100%', width: `${sospecha}%`, background: 'linear-gradient(90deg,#ffcf5c,#ff4d6a)'}} />
 					</div>
-					<Texto x={155} y={224} s={13} c="#ffb43c" centro>SOSPECHA: {Math.round(sospecha)}%</Texto>
+					<Texto x={155} y={224} s={13} c="#ff9f6a" centro>DESCONFÍA: {Math.round(sospecha)}%</Texto>
 				</div>
 			</div>
 		</>
@@ -255,8 +267,8 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 			)}
 			{mate && (
 				<Chapa x={660} y={420} w={600} h={240} col={resultado === 'blancas' ? '#163a1e' : '#3a1616'} r={20}>
-					<Texto x={300} y={70} s={44} c="#fff" centro>{resultado === 'blancas' ? 'GOLPE CONSEGUIDO' : 'ATRACO FALLIDO'}</Texto>
-					<Texto x={300} y={140} s={26} c="#cfd8e0" centro>modus operandi usado {usos} veces</Texto>
+					<Texto x={300} y={70} s={44} c="#fff" centro>{resultado === 'blancas' ? 'NÚMERO CONSEGUIDO' : 'EL NÚMERO NO BASTÓ'}</Texto>
+					<Texto x={300} y={140} s={26} c="#cfd8e0" centro>poder usado {usos} veces</Texto>
 				</Chapa>
 			)}
 		</AbsoluteFill>

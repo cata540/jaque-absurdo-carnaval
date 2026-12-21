@@ -1,8 +1,7 @@
 import React from 'react';
 import {AbsoluteFill, Img, staticFile} from 'remotion';
-import {Texto, COL, NOMBRE, pop} from './Comun';
+import {Texto, COL, NOMBRE, pop, Escenario, Motivo} from './Comun';
 import {PERSONAJES, INFO, etiqueta} from './datos';
-import {Escenario, Motivo} from './Intro';
 
 const easeOut = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 
@@ -31,13 +30,13 @@ export const Briefing: React.FC<{r: number; t: number; dur: number}> = ({r, t, d
 					{heroes.map((hh, i) => {
 						const k = pop(t, 0.1 + i * 0.08, 0.3);
 						return (
-							<Img key={hh} src={staticFile(`images/atraco/${hh}_fal.png`)} style={{width: 260, height: 260, objectFit: 'contain', transform: `scale(${k})`, filter: `drop-shadow(0 0 26px ${COL[hh][0]})`}} />
+							<Img key={hh} src={staticFile(`images/carnaval/${hh}_fal.png`)} style={{width: 260, height: 260, objectFit: 'contain', transform: `scale(${k})`, filter: `drop-shadow(0 0 26px ${COL[hh][0]})`}} />
 						);
 					})}
 				</div>
 			) : (
 				<Img
-					src={staticFile(`images/atraco/${h}_fal.png`)}
+					src={staticFile(`images/carnaval/${h}_fal.png`)}
 					style={{
 						position: 'absolute', left: '50%', top: 430, width: 520, height: 520, objectFit: 'contain',
 						transform: `translate(calc(-50% + ${(1 - entra) * -500}px), -50%) scale(${0.85 + entra * 0.15})`,

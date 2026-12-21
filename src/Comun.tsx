@@ -3,15 +3,15 @@ import {interpolate, Easing} from 'remotion';
 
 export const TINTA = '#0b0e14';
 export const COL: Record<string, [string, string]> = {
-	cerebro: ['#8b4de0', '#efe2ff'],
-	musculo: ['#e26a1f', '#ffe7d6'],
-	conductora: ['#e23b3b', '#ffe1e1'],
-	hacker: ['#1fbfae', '#dafff9'],
-	cerrajero: ['#d9a62a', '#fff6de'],
+	payaso: ['#2fbf4a', '#e4ffe9'],
+	barbuda: ['#9a5ad1', '#f1e4ff'],
+	forzudo: ['#c9661f', '#ffe4cc'],
+	adivina: ['#2fa6a0', '#dafffb'],
+	tiovivo: ['#d13d8f', '#ffe1f2'],
 };
-export const NOMBRE: Record<string, string> = {cerebro: 'LA CEREBRO', musculo: 'EL MÚSCULO', conductora: 'LA CONDUCTORA', hacker: 'EL HACKER', cerrajero: 'EL CERRAJERO'};
-export const PODER_NOMBRE: Record<string, string> = {cerebro: 'CARGA', musculo: 'IMPACTO', conductora: 'EMBESTIDA', hacker: 'HACKEO', cerrajero: 'TRAMPA'};
-export const SUCESO: Record<string, string> = {fuego: 'cerebro', rayo: 'musculo', furia: 'conductora', disparo: 'hacker', escudo: 'cerrajero', bloqueo: 'cerrajero', llamado: 'TODOS'};
+export const NOMBRE: Record<string, string> = {payaso: 'EL PAYASO', barbuda: 'LA MUJER DEL ESPEJO', forzudo: 'EL FORZUDO', adivina: 'LA ADIVINA', tiovivo: 'EL TIOVIVO'};
+export const PODER_NOMBRE: Record<string, string> = {payaso: 'CONFETI', barbuda: 'CRISTAL', forzudo: 'MAZO', adivina: 'VISIÓN', tiovivo: 'MÚSICA'};
+export const SUCESO: Record<string, string> = {confeti: 'payaso', cristal: 'barbuda', mazo: 'forzudo', vision: 'adivina', musica: 'tiovivo', llamado: 'TODOS'};
 
 export const suave = (t: number) => interpolate(t, [0, 1], [0, 1], {easing: Easing.inOut(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 export const pop = (t: number, at: number, dur = 0.35) => {
@@ -78,6 +78,54 @@ export const PiezaLlana: React.FC<{tipo: string; x: number; y: number; s: number
 		{GLYPH[tipo.toLowerCase()]}
 	</div>
 );
+
+/** escenario de focos de feria: nunca negro vacio, focos y niebla en movimiento continuo, charco de luz en el suelo bajo el heroe. Usado en los briefings de ronda (no en la intro nueva, que tiene su propio fondo de paseo). */
+export const Escenario: React.FC<{t: number; col: string}> = ({t, col}) => {
+	const focos = [0, 1, 2, 3].map((i) => ({
+		ang: -35 + i * 24 + Math.sin(t * 0.4 + i) * 6,
+		op: 0.16 + 0.07 * (0.5 + 0.5 * Math.sin(t * 0.9 + i * 2)),
+	}));
+	return (
+		<div style={{position: 'absolute', inset: 0, overflow: 'hidden'}}>
+			<div style={{position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 100%, #140d26, #020309 75%)'}} />
+			{focos.map((f, i) => (
+				<div key={i} style={{position: 'absolute', left: '50%', top: -200, width: 420, height: 1400, background: `linear-gradient(180deg, ${col}00, ${col}${Math.round(f.op * 255).toString(16).padStart(2, '0')} 40%, ${col}00 100%)`, transform: `translateX(-50%) rotate(${f.ang}deg)`, transformOrigin: 'top center'}} />
+			))}
+			<div style={{position: 'absolute', left: '50%', bottom: 60, width: 900, height: 160, borderRadius: '50%', background: `radial-gradient(ellipse, ${col}55, transparent 70%)`, transform: `translateX(-50%) scale(${1 + Math.sin(t * 2.4) * 0.06})`}} />
+			{Array.from({length: 22}).map((_, i) => {
+				const bx = (i * 173) % 1920, by = 1080 - ((i * 97 + t * 34) % 1080);
+				return <div key={i} style={{position: 'absolute', left: bx, top: by, width: 6, height: 6, borderRadius: '50%', background: col, opacity: 0.25}} />;
+			})}
+			<div style={{position: 'absolute', left: 0, bottom: 0, width: '100%', height: 70, background: 'linear-gradient(0deg, #020309, transparent)'}} />
+		</div>
+	);
+};
+
+/** silueta/motivo de feria distinto por heroe detras del personaje, para el briefing de cada ronda */
+export const Motivo: React.FC<{h: string; col: string}> = ({h, col}) => {
+	if (h === 'payaso') return (
+		<div style={{position: 'absolute', left: '50%', top: '42%', width: 560, height: 560, transform: 'translate(-50%,-50%)', opacity: 0.16}}>
+			{Array.from({length: 10}).map((_, i) => {
+				const a = (i / 10) * Math.PI * 2;
+				return <div key={i} style={{position: 'absolute', left: 280 + Math.cos(a) * 260, top: 280 + Math.sin(a) * 260, width: 18, height: 18, background: col, transform: `rotate(${i * 36}deg)`}} />;
+			})}
+		</div>
+	);
+	if (h === 'barbuda') return (
+		<div style={{position: 'absolute', left: '50%', top: '44%', width: 640, height: 480, transform: 'translate(-50%,-50%)', opacity: 0.18}}>
+			{Array.from({length: 6}).map((_, i) => <div key={i} style={{position: 'absolute', left: 60 + i * 90, top: 40 + (i % 2) * 80, width: 110, height: 140, background: `linear-gradient(135deg, ${col}, transparent)`, clipPath: 'polygon(50% 0,100% 100%,0 100%)'}} />)}
+		</div>
+	);
+	if (h === 'forzudo') return (
+		<div style={{position: 'absolute', left: '50%', top: '38%', width: 140, height: 700, transform: 'translate(-50%,-50%)', opacity: 0.16, background: col}} />
+	);
+	if (h === 'adivina') return (
+		<div style={{position: 'absolute', left: '50%', top: '46%', width: 480, height: 480, transform: 'translate(-50%,-50%)', opacity: 0.18, borderRadius: '50%', background: `radial-gradient(circle, ${col}, transparent 70%)`}} />
+	);
+	return (
+		<div style={{position: 'absolute', left: '50%', top: '44%', width: 600, height: 600, transform: 'translate(-50%,-50%)', opacity: 0.16, borderRadius: '50%', border: `18px dashed ${col}`}} />
+	);
+};
 
 export const Casillas: React.FC<{x: number; y: number; c: number}> = ({x, y, c}) => (
 	<div style={{position: 'absolute', left: x, top: y, width: c * 8, height: c * 8, boxShadow: '0 0 0 6px #d9b36c, 0 20px 50px rgba(0,0,0,.6)'}}>
