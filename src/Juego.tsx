@@ -237,11 +237,11 @@ export const Partida: React.FC<{r: number; t: number; dur: number; plies: Jugada
 	const diffMaterial = valorMaterial(ps);
 	return (
 		<AbsoluteFill style={{background: '#05060a'}}>
-			{/* 21-dic: 11deg de inclinacion con perspective 2000 se veia PLANO del todo en los fotogramas de
-			 * comprobacion -- el usuario lo rechazo con razon. Ahora la perspectiva es mucho mas corta y el
-			 * angulo mucho mayor, para que la mesa se note de verdad como una mesa real vista de lado. */}
-			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, perspective: 900}}>
-				<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: `${cam.ox}px ${cam.oy}px`, transform: `scale(${cam.s}) rotateX(34deg)`}}>
+			{/* 22-dic: el usuario comprobo la competencia real (Ajedrez Desatado, 353K vistas) y el tablero
+			 * SIEMPRE es plano, vista cenital, sin ninguna inclinacion 3D -- inclinarlo (tanto a 11 como a 34
+			 * grados) fue un error mio, no lo que funciona en el nicho. Tablero plano; solo zoom/paneo de camara. */}
+			<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080}}>
+				<div style={{position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: `${cam.ox}px ${cam.oy}px`, transform: `scale(${cam.s})`}}>
 					<Casillas x={BX} y={BY} c={C} />
 					{focoQ && <div style={{position: 'absolute', left: xyq(focoQ).x + 4, top: xyq(focoQ).y + 4, width: C - 8, height: C - 8, border: '6px solid #ffd34d', borderRadius: 10, boxSizing: 'border-box'}} />}
 					{ultimo?.de && ultimo?.a && frac < 0.75 && (
