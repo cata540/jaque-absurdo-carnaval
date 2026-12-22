@@ -302,24 +302,24 @@ type Tr = 'confeti' | 'cristal' | 'mazo' | 'niebla' | 'giro' | 'flash' | null;
 type Beat = {a: number; E: Esc; tr?: Tr; trDur?: number};
 const BEATS: Beat[] = [
 	{a: 0.0, E: EscVerja},
-	{a: 8.8, E: EscSombras},
-	{a: 14.3, E: EscPayaso, tr: 'confeti', trDur: 0.9},
-	{a: 17.5, E: EscBarbuda, tr: 'cristal', trDur: 0.7},
-	{a: 21.1, E: EscForzudo, tr: 'mazo', trDur: 0.6},
-	{a: 25.2, E: EscAdivina, tr: 'niebla', trDur: 1.0},
-	{a: 28.5, E: EscTiovivo, tr: 'giro', trDur: 0.7},
-	{a: 30.0, E: escClip(1, 0)},
-	{a: 32.1, E: escClip(2, 0)},
-	{a: 34.2, E: escClip(3, 0)},
-	{a: 36.3, E: escClip(4, 0)},
-	{a: 38.4, E: escClip(5, 0)},
-	{a: 40.46, E: EscMaquina},
-	{a: 46.1, E: EscDesfile},
-	{a: 54.0, E: EscTitulo},
+	{a: 8.73, E: EscSombras},
+	{a: 14.25, E: EscPayaso, tr: 'confeti', trDur: 0.9},
+	{a: 17.41, E: EscBarbuda, tr: 'cristal', trDur: 0.7},
+	{a: 20.93, E: EscForzudo, tr: 'mazo', trDur: 0.6},
+	{a: 24.97, E: EscAdivina, tr: 'niebla', trDur: 1.0},
+	{a: 28.28, E: EscTiovivo, tr: 'giro', trDur: 0.7},
+	{a: 29.62, E: escClip(1, 0)},
+	{a: 31.72, E: escClip(2, 0)},
+	{a: 33.82, E: escClip(3, 0)},
+	{a: 35.92, E: escClip(4, 0)},
+	{a: 38.02, E: escClip(5, 0)},
+	{a: 40.13, E: EscMaquina},
+	{a: 45.68, E: EscDesfile},
+	{a: 53.55, E: EscTitulo},
 ];
 
 /** la transicion de salida de una escena la define el poder de ESA escena (tr de la siguiente beat = como se entra) */
-export const Intro: React.FC<{t: number; dur?: number}> = ({t, dur = 56.57}) => {
+export const Intro: React.FC<{t: number; dur?: number}> = ({t, dur = 56.1}) => {
 	let i = 0;
 	while (i + 1 < BEATS.length && t >= BEATS[i + 1].a) i++;
 	const b = BEATS[i];
